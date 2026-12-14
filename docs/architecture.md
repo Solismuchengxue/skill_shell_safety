@@ -6,7 +6,7 @@
 - 用途：定义 `shell-safety` 的多层解释模型、验证门、权威和停止条件。
 - 更新触发：新增解释器、凭据输入面、传输、归档、容器启动责任模式，或确认新的可复用失败原因。
 
-项目为 `skill_shell_safety` / `shell-safety`（Shell Safety / Shell 安全），权威源码位于 `skills/shell-safety/`。当前独立普通目录安装为 `.agents/skills/shell-safety`，8 文件/106870 bytes，与规范包的 relative set、大小、bytes 和 SHA-256 一致。2026-10-28 双击规则更新只同步三份 Markdown，另五文件保持原 hash，并已全文读回三份安装指令；原八文件安装包恢复快照保留在 Skill 扫描目录之外。已有聊天可能缓存旧指令，此文件更新不表示所有会话自动重载。命名迁移时的新 ID 发现与全文加载核验保留原历史结论。
+项目为 `skill_shell_safety` / `shell-safety`（Shell Safety / Shell 安全），权威源码位于 `skills/shell-safety/`。2026-10-28 验收的独立普通目录 `.agents/skills/shell-safety` 有 8 文件/106870 bytes，与当时规范包的 relative set、大小、bytes 和 SHA-256 一致。该次双击规则更新只同步三份 Markdown，另五文件保持原 hash，并已全文读回三份安装指令。原八文件安装包恢复快照保留在 Skill 扫描目录之外。后续日常验证摘要、跨进程参数和退出码说明仅更新源码，未同步安装。已有聊天可能缓存旧指令，命名迁移时的新 ID 发现与全文加载核验保留原历史结论。
 
 2026-10-17，本次命名迁移已通过重启后的权限/根有限复验：原项目与聊天身份保留，实际 cwd/Git 根均匹配新项目根；同一新回合的有效权限为 `workspace-write / on-request / auto_review`，显式可写范围仅本项目根与原可视化目录（系统临时路径另计，受保护子路径仍只读）。Agent 原回复未暴露的 approval_policy，由协调方核对同一新回合 turn_context 补证，不以全局 config 推断。
 
@@ -119,6 +119,10 @@ flowchart LR
 
 ## 解释器合同
 
+Codex 在 Windows 上的工具外层负责启动命令，实际执行维护脚本的进程可能来自另一安装位置。模型名称、工具的 Shell 参数和 PATH 都不足以证明进程身份。工具审批控制调用能否继续，具体动作仍受用户授权范围约束。拒绝或未启动时没有本次子进程退出码。
+
+- 固定入口由调用方保证。`Test-PowerShellSyntax.ps1` 在 Windows 额外检查 `[Environment]::ProcessPath`，输出实际路径和版本。Shell 适配器报告的是后端解释器，一次性 sudo 模块检查 GUI 运行条件，两者均不能代替调用方核对 PowerShell 路径。
+- 跨进程路径清单和退出码按[中文参考](../skills/shell-safety/references/zh-CN.md#2-powershell-adapter)处理。以子进程退出码和适配器摘要核验当次检查，单列外层状态。解析通过后，脚本参数绑定和目标执行仍需各自的证据。
 - 本 Skill 维护验证器及一次性 sudo 安全链的 Windows PowerShell 入口先绑定 `C:\Program Files\PowerShell\7\pwsh.exe`。固定入口缺失时停止；引导、PATH、Profile、字体和终端改动都属于独立执行时层。
 - 普通消费项目双击 PS1 的入口建议采用 `.lnk → PowerShell 7 → PS1`，尊重明确绑定及 Verifier 身份。未绑定时有界发现，不强制 C 盘路径；不扩展到普通命令行、计划任务或原生 exe。发现、恢复副本、四字段回读与停止条件只在 [双击交互启动合同](../skills/shell-safety/references/zh-CN.md#7-windows-双击交互启动)维护；配置验收不替代实际启动或参数绑定，不改现有验证器/sudo 链。
 - `.ps1`、`.psm1`、`.psd1` 修改后由包内置验证器执行 AST 解析门；它只读取源码，不执行目标脚本。
@@ -172,7 +176,7 @@ flowchart LR
 1. 明确来源 repository、完整 commit、package 相对路径和文件清单；检查当前消费者是否有额外功能差异，发现差异先决定，不丢弃或混入。
 2. 在新的隔离制品目录从固定 commit 导出，显式 `git -c core.autocrlf=false archive`；逐项对照 `git cat-file blob <commit>:<path>`。Git 默认换行转换可能改变 archive 字节，不能仅比较两个相同导出过程的副本。
 3. 生成只含包根的 ZIP，固定成员顺序、时间和压缩参数；在包外记录 manifest（来源、精确路径、长度、逐文件 SHA-256）与 ZIP SHA-256。先验证 ZIP 成员边界、实际解包文件及原始 blob 一致，再将其作为安装候选。未来重建如 ZIP 文件哈希不同，必须重新确认制品身份，不能冒称同一已验收 ZIP。
-4. 执行 quick_validate.py、引用/UTF-8/BOM/NUL/尾空白检查、PowerShell AST（3 文件）、Shell parser（1 helper）及相称的隔离 synthetic 测试。当前基线的三个功能 suite 为 14+14+29=57；consumer 治理 suite 单独计数，不把加载验收或语法检查等同于真实运行。
+4. 执行 quick_validate.py、引用/UTF-8/BOM/NUL/尾空白检查、PowerShell AST（3 文件）、Shell parser（1 helper）及相称的隔离 synthetic 测试。历史 `0467a97` 的三个功能 suite 为 14+14+29=57。当前套件见[验证策略](../DESIGN.md#验证策略)，按实际选取范围核对预期、实测和失败数，消费者与窗口测试另计。
 5. 已验收 ZIP 采用保留和校验，不为文档收口重新打包或覆盖；本地制品报告记录精确命令、清单、日志和切换/加载证据。源码提交、远端 push、tag/Release、安装是分别授权的动作。
 
 ### 显式更新、回退和保留

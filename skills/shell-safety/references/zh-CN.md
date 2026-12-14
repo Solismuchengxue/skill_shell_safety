@@ -19,12 +19,14 @@ Gate 是内部条件式层级。Fast 不是“少做安全检查”，而是把�
 ```powershell
 $adapter = Join-Path $SkillRoot 'scripts\Test-PowerShellSyntax.ps1'
 & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoLogo -NoProfile `
-    -ExecutionPolicy Bypass -File $adapter `
+    -File $adapter `
     -LiteralPath $ChangedFile -Mode Fast
 $adapterExit = $LASTEXITCODE
 ```
 
-目录或多根 path list 必须提供正数 `ExpectedCount`；多根使用 `-LiteralPathList`，每行一个 literal path。`-OutputFormat Json` 提供与 Text 相同的结构化字段。
+宿主的默认 Shell 可能与固定入口不同。核对返回的 `interpreter_path` 和 `interpreter_version`。两个适配器示例均沿用现行执行策略，受阻时报告原因，不自动加 `Bypass`。
+
+跨 `pwsh -File` 传参时，宿主选项放在 `-File` 前，脚本参数放在脚本路径后。单个文件或目录使用 `-LiteralPath`。多根使用 `-LiteralPathList`，传入一个 UTF-8 清单的路径，每行一条原始路径，含空格也不加引号，相对路径以清单所在目录为基准。不要把数组表达式、逗号串或多个相邻参数当成一个数组。目录和清单都须提供去重后的正数 `ExpectedCount`。
 
 `Milestone` 才探测 PSScriptAnalyzer。已存在则通过 `ScriptDefinition` 静态检查；缺失为 `NOT_RUN/TOOL_UNAVAILABLE`，Fast 为 `NOT_RUN/MODE_FAST`。Pester 只在相关 adapter/逻辑有测试时由项目 runner 调用，不替代 AST。
 
@@ -37,7 +39,7 @@ $adapterExit = $LASTEXITCODE
 ```powershell
 $adapter = Join-Path $SkillRoot 'scripts\Test-ShellSyntax.ps1'
 & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoLogo -NoProfile `
-    -ExecutionPolicy Bypass -File $adapter `
+    -File $adapter `
     -LiteralPath $ChangedShellFile `
     -Dialect Auto -Backend Auto -Mode Fast
 $adapterExit = $LASTEXITCODE
@@ -63,7 +65,9 @@ $adapterExit = $LASTEXITCODE
 - mode、result、exit code、expected count；
 - 实际 interpreter/backend identity 和可选 lint status。
 
-exit `0` 表示当前已启用 gate 通过；exit `1` 表示 parser 或已启用 lint 发现问题；exit `2` 表示输入、字节、count、identity、读取或工具执行前置失败。空集合不能 PASS。
+子进程启动并返回后立即保存 `$LASTEXITCODE`，与 `-OutputFormat Json` 返回的 `exit_code`、`result` 和样本数核对。外层命令的状态可能不同。未启动、缺少结果或两者矛盾时，保留各层证据，不判通过。
+
+适配器 exit `0` 表示必选检查通过，exit `1` 表示解析错误或 ShellCheck 报告问题，exit `2` 表示输入、字节、计数、身份、读取或工具执行前置失败。空集合不能 PASS。PowerShell 的 `psscriptanalyzer_status=ISSUES` 可与 exit `0` 并存，须单列静态检查问题。
 
 PowerShell adapter 报告 `psscriptanalyzer_status/reason`；Shell adapter额外报告 `backend/evidence_scope/dialects/interpreters/shellcheck_status/reason`。Fast 的 Git Bash 结果必须保留 `WINDOWS_LOCAL_COMPAT`，不能重标为目标 Linux PASS。
 

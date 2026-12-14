@@ -24,7 +24,7 @@
 
 ## 约束与 UNKNOWN
 
-- Windows PowerShell 工作固定使用 `C:\Program Files\PowerShell\7\pwsh.exe`；固定入口缺失时停止，不回退到 Windows PowerShell 5.1。
+- Windows 上的本仓维护、验证器和一次性 sudo 链固定使用 `C:\Program Files\PowerShell\7\pwsh.exe`。缺失时停止，不回退到 Windows PowerShell 5.1。普通消费项目的双击入口遵循[项目绑定与发现规则](../skills/shell-safety/references/zh-CN.md#7-windows-双击交互启动)。
 - 规范源码、安装镜像、Git 检查点、目标环境和运行态是不同身份；授权与 PASS 不跨层传递。
 - 可选静态检查工具缺失时保持 `NOT_RUN`，目标环境未实际验证时保持 `NOT_VERIFIED`。
 - 真实 WSL、FNOS、容器、SSH 或生产兼容性只在绑定具体目标并获得执行时授权后验证；当前不能由 Git Bash 或离线测试推断。

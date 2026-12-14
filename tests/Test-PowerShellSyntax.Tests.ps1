@@ -13,7 +13,7 @@ function Write-Fixture {
 
 function Invoke-Adapter {
     param([object[]]$Arguments)
-    $output = @(& $pwshPath -NoLogo -NoProfile -ExecutionPolicy Bypass -File $validatorPath @Arguments 2>&1 | ForEach-Object { $_.ToString() })
+    $output = @(& $pwshPath -NoLogo -NoProfile -File $validatorPath @Arguments 2>&1 | ForEach-Object { $_.ToString() })
     $exitCode = $LASTEXITCODE
     [pscustomobject]@{ ExitCode = $exitCode; Output = ($output -join "`n") }
 }
@@ -52,6 +52,10 @@ Describe 'Test-PowerShellSyntax thin adapter' {
         $duplicateList = Join-Path $testRoot 'duplicate-paths.txt'
         Write-Fixture $duplicateList "$singleValid`n$singleValid`n"
 
+        $relativeList = Join-Path $testRoot '多根 清单.txt'
+        Write-Fixture (Join-Path $testRoot '子目录 A\脚本,一.ps1') '$value = 3'
+        Write-Fixture $relativeList "子目录 A\脚本,一.ps1`nvalid-batch\manifest.psd1`n"
+
         $mismatchList = Join-Path $testRoot 'mismatch-paths.txt'
         Write-Fixture $mismatchList "$singleValid`n$validBatch`n"
 
@@ -84,12 +88,7 @@ Describe 'Test-PowerShellSyntax thin adapter' {
         $result.ExitCode | Should Be 0
         $result.Output | Should Match 'result=PASS.*discovered=1 validated=1 skipped=0.*parse_errors=0'
         $result.Output | Should Match 'interpreter_path=C:\\Program Files\\PowerShell\\7\\pwsh\.exe'
-        if ($analyzerIsAvailable) {
-            $result.Output | Should Match 'psscriptanalyzer_status=(PASS|ISSUES)'
-        }
-        else {
-            $result.Output | Should Match 'psscriptanalyzer_status=NOT_RUN'
-        }
+        $result.Output | Should Match 'psscriptanalyzer_status=NOT_RUN psscriptanalyzer_reason=MODE_FAST'
     }
 
     It 'returns parser diagnostics and exit 1 for invalid syntax' {
@@ -115,6 +114,22 @@ Describe 'Test-PowerShellSyntax thin adapter' {
         $result = Invoke-Adapter @('-LiteralPathList', $duplicateList, '-ExpectedCount', '1')
         $result.ExitCode | Should Be 0
         $result.Output | Should Match 'discovered=1 validated=1 skipped=1.*parse_errors=0'
+    }
+
+    It 'keeps list-relative paths intact across pwsh -File and reports the child identity' {
+        $result = Invoke-Adapter @('-LiteralPathList', $relativeList, '-ExpectedCount', '2', '-OutputFormat', 'Json')
+        $result.ExitCode | Should Be 0
+        $json = $result.Output | ConvertFrom-Json
+        $json.exit_code | Should Be $result.ExitCode
+        $json.result | Should Be 'PASS'
+        $json.interpreter_path | Should Be $pwshPath
+        $json.interpreter_version | Should Match '^7\.'
+        $json.expected_count | Should Be 2
+        $json.discovered | Should Be 2
+        $json.validated | Should Be 2
+        $json.skipped | Should Be 0
+        $json.parse_errors | Should Be 0
+        $json.encoding_errors | Should Be 0
     }
 
     It 'skips dependency directories without parsing their files' {
@@ -150,12 +165,8 @@ Describe 'Test-PowerShellSyntax thin adapter' {
         $json.exit_code | Should Be 0
         $json.discovered | Should Be 1
         $json.validated | Should Be 1
-        if ($analyzerIsAvailable) {
-            $json.psscriptanalyzer_status | Should Match '^(PASS|ISSUES)$'
-        }
-        else {
-            $json.psscriptanalyzer_status | Should Be 'NOT_RUN'
-        }
+        $json.psscriptanalyzer_status | Should Be 'NOT_RUN'
+        $json.psscriptanalyzer_reason | Should Be 'MODE_FAST'
     }
 
     It 'preserves exit 1 and diagnostics in Json mode' {

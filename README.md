@@ -42,7 +42,7 @@ $shell-safety
 - `skills/shell-safety/scripts/Invoke-MaskedSudoOverSsh.psm1`：action digest、WPF 双输入、结构化 SSH argv、短暂内存传输与三层结果编排。
 - `skills/shell-safety/scripts/Invoke-MaskedSudoOverSsh.Remote.sh`：不保存密码的 remote FIFO protocol helper；把 sudo 与 target 输出、退出码分层，对每个流执行硬上限并精确清理工作根。
 - `skills/shell-safety/references/windows-bootstrap.md`：缺少固定 PowerShell 7 入口时按需读取的一次性引导边界。
-- `tests/Test-PowerShellSyntax.Tests.ps1`：使用 Pester 和系统临时目录 fixtures 的离线行为验证。
+- `tests/Test-PowerShellSyntax.Tests.ps1`：使用 Pester 和临时夹具验证子进程身份、路径清单、解析与退出码。
 - `tests/Test-ShellSyntax.Tests.ps1`：覆盖 Bash/sh dialect、backend、identity、工具缺失和输出合同的 Pester fixtures。
 - `tests/Test-ConsumerDepth.Tests.ps1`：离线验证消费者角色、授权深度、Target gate 与 portable package 引用边界。
 - `tests/Test-MaskedSudoOverSsh.Tests.ps1`：使用 synthetic sentinel、fake sudo 与 target fixture 验证 GUI/identity gate、零泄漏、分层协议、状态文件 ownership、输出上限和 cleanup。
@@ -56,7 +56,9 @@ $shell-safety
 
 ## 当前限制
 
-当前独立安装为 `shell-safety`，8 文件、106870 bytes，与规范包逐字节及 SHA-256 一致。2026-10-28 双击规则更新仅同步三份 Markdown，另五文件保持不变，已全文读回三份安装指令；已有聊天可能缓存旧指令，不保证自动重载。命名迁移时的新 ID 发现、全文加载及重启后权限/根有限复验保留原证据边界，不证明未来所有重启均稳定或业务运行通过；该次迁移未运行 12 项 WPF 场景及真实 SSH/sudo。详细边界见 [架构说明](docs/architecture.md#状态与用途)。
+2026-10-28 验收的独立安装快照为 `shell-safety`，8 文件、106870 bytes，与当时源码逐字节及 SHA-256 一致。后续[日常验证摘要](skills/shell-safety/SKILL.md#日常快速模式默认)和[中文参考](skills/shell-safety/references/zh-CN.md#2-powershell-adapter)修订仅在源码，尚未同步安装。已有聊天可能缓存旧指令。安装与加载证据见[架构说明](docs/architecture.md#状态与用途)。
+
+在 Windows 的 Codex 会话中，工具外层和验证器可能使用不同的 PowerShell。按[解释器合同](docs/architecture.md#解释器合同)核对实际进程、参数和退出码。工具获准执行后，仍须检查验证结果。
 
 本次新 identifier/路径通过 `main` 交付；历史 `v1.1.0` 固定提交 `04c437eeac4ff8d4f5d14340d5aa56e6a0ec69ba`，归档仍使用旧 `powershell-bash-safety` 包路径，不包含 `skills/shell-safety/`，不能把旧 tag/资产称为新 ID 版本。固定制品身份、导出/验证、显式更新与回退流程见 [架构说明](docs/architecture.md#固定版本交付与更新回退)。
 

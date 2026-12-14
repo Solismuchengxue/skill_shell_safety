@@ -13,7 +13,7 @@ Gate 是条件式层级，不是每次全部执行，也不是拆成多张用户
 
 - PowerShell 使用固定 PowerShell 7 与官方 AST Parser；Bash/sh 使用身份明确的本地 interpreter 执行 `-n`。
 - 同一个薄适配器顺手完成 UTF-8、LF、BOM、NUL、样本数、dialect 和 interpreter identity 检查；不执行目标脚本。
-- 用户只接收一次 PASS/FAIL 摘要。
+- 必要时说明进展和阻塞。结束时用一份简短摘要汇总实际检查范围、结果和未验证项。
 
 ### 里程碑模式
 

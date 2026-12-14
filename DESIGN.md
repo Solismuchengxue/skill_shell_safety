@@ -6,7 +6,7 @@
 - 项目意图权威：[docs/blueprint.md](docs/blueprint.md)。
 - 规范 Skill：`skills/shell-safety/`。
 - 用户级安装目录是独立安装镜像，不是源码权威。
-- 项目根名称为 `skill_shell_safety`，源码 identifier 为 `shell-safety`；当前独立安装 `.agents/skills/shell-safety` 为 8 文件/106870 bytes，与规范包 byte-exact 对齐。2026-10-28 仅同步三份 Markdown 并全文读回，另五文件不变；旧聊天不保证自动重载。命名迁移时已通过新 ID 发现、全文加载和重启后权限/根有限复验；该次观察的证据边界及 GUI、真实目标运行的未验范围统一见 [架构说明](docs/architecture.md#状态与用途)。
+- 项目根名称为 `skill_shell_safety`，源码 identifier 为 `shell-safety`。日常验证摘要和中文参考的修订仅在源码。上次安装快照、加载与重启复验的证据见[架构说明](docs/architecture.md#状态与用途)。
 - 规范源码与用户级安装镜像保持独立；只有完成显式逐字节同步与验证，才能声明某一安装快照与源码一致。
 - 2026-09-23 的 `INSTALLED_LOAD_VERIFIED` 是旧 ID 固定安装的历史验收，不代表当前新 ID 已作为 tag/Release 发布。历史制品身份及更新流程统一见 [固定版本交付与更新回退](docs/architecture.md#固定版本交付与更新回退)。
 
@@ -70,7 +70,7 @@ flowchart LR
 ## 验证策略
 
 1. `quick_validate.py` 验证 Skill 包结构。
-2. 新 PowerShell 脚本先由既有 AST 验证门检查，再由规范适配器自检；两个 syntax adapter 规格测试共 28 个测试样本，覆盖有效/无效、字节、计数、去重/跳过、ReparsePoint、方言/后端身份、工具缺失、Text/Json、顶层错误与退出码。
+2. 新 PowerShell 文件先用包内规范适配器做 AST 检查。PowerShell 15 项与 Shell 14 项离线测试覆盖字节、计数、去重/跳过、ReparsePoint、方言/后端身份、工具缺失、Text/Json、错误与退出码。PowerShell 还核对跨进程清单中的中文、空格、逗号和相对路径，详见[解释器合同](docs/architecture.md#解释器合同)。
 3. `Test-ConsumerDepth.Tests.ps1` 以 8 个离线合同测试验证三类角色、Fast/Milestone/Target 选择、WSL 显式验证门、只读审查者边界和可移植包零任务引用泄漏。
 4. `Test-MaskedSudoOverSsh.Tests.ps1` 以 37 个 synthetic tests 覆盖 action/identity/output-policy drift、STA/WPF/session、cancel/empty/mismatch、structured argv、无 console fallback、长 Unicode sentinel、SSH start failure、remote preflight、status ownership、双层输出硬上限、三层 protocol 与 FIFO cleanup；其中 8 项新增 HostKeyAlias 合同回归包含 21 种非法输入、缺省兼容、精确 argv/摘要、GUI 参数传递及输入前后阻断/清理。
 5. `Test-MaskedDialogUi.Tests.ps1` 的 18 项测试覆盖展示字段/digest/前置阻断与传递、只验证模式的临时安全对象释放，并用 12 个只构造 UI 的 STA WPF 假口令场景验证布局、第一框 Enter、Tab、第二框 Enter、点击、空值/不一致留窗、原位改正、重新禁用、Esc/关闭取消和重复确认；不调用 SSH。
